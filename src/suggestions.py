@@ -200,3 +200,4 @@ if __name__ == "__main__":
     print(f"Generated {len(recs)} suggestions:")
     for idx, r in enumerate(recs, 1):
         print(f"  {idx}. [{r['category']}] -> {r['primary_action']}")
+

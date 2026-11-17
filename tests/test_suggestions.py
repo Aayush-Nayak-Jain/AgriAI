@@ -89,3 +89,4 @@ def test_balanced_soil_includes_organic_maintenance():
     # Balanced soil has no deficiencies, so only maintenance practice
     assert len(recs) == 1
     assert recs[0]["category"] == "Soil Organic Structure & Conservation"
+

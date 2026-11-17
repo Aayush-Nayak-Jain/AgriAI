@@ -118,3 +118,4 @@ def validate_all(inputs: Dict[str, Any]) -> Tuple[bool, Dict[str, float], List[s
             cleaned[param_name] = round(val, 2)
 
     return (len(errors) == 0), cleaned, errors
+

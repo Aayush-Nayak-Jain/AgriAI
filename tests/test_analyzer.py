@@ -101,3 +101,4 @@ def test_analyze_soil_optimal_conditions():
     assert report["has_deficiencies"] is False
     assert len(report["deficiencies"]) == 0
     assert report["fertility_grade"] == "Excellent"
+

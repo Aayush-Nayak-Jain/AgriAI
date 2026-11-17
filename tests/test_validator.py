@@ -76,3 +76,4 @@ def test_unknown_parameter():
     is_valid, val, err = validate_parameter("altitude", 1500)
     assert is_valid is False
     assert "Unknown parameter 'altitude'" in err
+
