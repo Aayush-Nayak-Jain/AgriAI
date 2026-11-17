@@ -134,3 +134,4 @@ with open("notebooks/01_eda_and_model_training.ipynb", "w", encoding="utf-8") as
     json.dump(notebook, f, indent=2)
 
 print("[OK] Created notebooks/01_eda_and_model_training.ipynb")
+

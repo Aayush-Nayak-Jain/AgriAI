@@ -16,3 +16,4 @@ python-dotenv>=1.0.0
 
 # Testing & Code Quality
 pytest>=8.0.0
+

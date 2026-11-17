@@ -124,3 +124,4 @@ if __name__ == "__main__":
     print(f"  Recommended Crop: {result['recommended_crop']}")
     print(f"  Confidence:       {result['confidence'] * 100:.2f}%")
     print(f"  Top 3:            {result['top_recommendations']}")
+

@@ -67,3 +67,4 @@ def test_missing_feature_raises_error(predictor):
     with pytest.raises(ValueError) as excinfo:
         predictor.predict(incomplete_input)
     assert "Missing required input features" in str(excinfo.value)
+
