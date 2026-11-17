@@ -115,3 +115,4 @@ def clear_history(filepath: str = DEFAULT_HISTORY_FILE) -> bool:
     except Exception as e:
         print(f"[Storage] Error clearing history: {e}")
         return False
+

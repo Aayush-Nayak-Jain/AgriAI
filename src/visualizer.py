@@ -132,3 +132,4 @@ def plot_top_predictions(top_recs: List[Dict[str, Any]]) -> plt.Figure:
     fig.tight_layout()
 
     return fig
+

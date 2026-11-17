@@ -73,3 +73,4 @@ def test_clear_history(temp_history_path):
     success = clear_history(filepath=temp_history_path)
     assert success is True
     assert len(load_history(filepath=temp_history_path)) == 0
+
