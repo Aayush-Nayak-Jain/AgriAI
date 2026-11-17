@@ -222,3 +222,4 @@ Trained on an 80/20 stratified split (1,760 train samples, 440 test samples) acr
 
 ## 📄 License & Credits
 Developed as an applied precision agriculture AI application following the [Soil_Analysis_Project_Proposal.md](Soil_Analysis_Project_Proposal.md).
+

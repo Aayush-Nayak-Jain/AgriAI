@@ -118,3 +118,4 @@ def test_pipeline_degraded_acidic_scenario(pipeline, tmp_path):
     df = load_history(filepath=temp_csv)
     assert len(df) == 1
     assert "Acidic Soil" in df.iloc[0]["deficiencies"]
+
