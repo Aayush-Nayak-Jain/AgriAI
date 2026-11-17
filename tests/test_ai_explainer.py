@@ -113,3 +113,4 @@ def test_explainer_exception_triggers_graceful_fallback(sample_payload):
     assert result["mode"] == "offline_fallback"
     assert "error_notice" in result
     assert "Rice" in result["explanation"]
+
