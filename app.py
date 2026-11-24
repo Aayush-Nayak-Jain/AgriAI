@@ -257,13 +257,13 @@ with st.sidebar:
     st.markdown("---")
     st.markdown("### ⚙️ Engine Diagnostics")
     
-    # Check Gemini API status
+    # Check AI Plan Generation Engine status
     api_key_status = bool(get_api_key())
     if api_key_status:
-        st.success("🟢 **Google Gemini API:** Connected")
+        st.success("🟢 **AI Plan Generation:** Online")
     else:
-        st.info("🟡 **Gemini API:** Offline Engine Active")
-        st.caption("Provide `GEMINI_API_KEY` in `.env` or Streamlit secrets for live LLM responses.")
+        st.info("🟡 **AI Plan Generation:** Offline Engine Active")
+        st.caption("Provide API key in `.env` or Streamlit secrets for online AI responses.")
 
     st.markdown("---")
     st.caption("🚀 **Model:** Random Forest (Accuracy: **99.55%**)")
@@ -285,7 +285,7 @@ if nav_choice == "🌾 Diagnostic & Prediction Studio":
         <div class="hero-tags">
             <span class="hero-tag">🎯 Random Forest ML</span>
             <span class="hero-tag">🧪 Agronomic Benchmarking</span>
-            <span class="hero-tag">✨ Google Gemini AI</span>
+            <span class="hero-tag">✨ AI Plan Generation</span>
             <span class="hero-tag">📊 Visual Diagnostics</span>
         </div>
     </div>
@@ -440,11 +440,11 @@ if nav_choice == "🌾 Diagnostic & Prediction Studio":
                 st.pyplot(plot_ph_scale(cleaned_inputs["ph"]))
 
             with tab_ai_report:
-                st.markdown("#### 🤖 AI Extension Specialist Advisory")
-                if ai_res["mode"] == "gemini":
-                    st.success(f"✨ Synthesized via **Google Gemini ({ai_res['model']})**")
+                st.markdown("#### 🤖 AI Agronomic Advisory Plan")
+                if ai_res.get("mode") == "ai_plan_generation":
+                    st.success("✨ Synthesized via **AI Plan Generation Engine**")
                 else:
-                    st.info("💡 Synthesized via **Local Agronomic Intelligence Engine** (Offline Mode)")
+                    st.info("💡 Synthesized via **Rule-Based Agronomic Intelligence Engine**")
                     if "error_notice" in ai_res:
                         st.caption(ai_res["error_notice"])
 
@@ -542,7 +542,7 @@ elif nav_choice == "📖 Agronomic Reference & Docs":
         - **Machine Learning Inference (`src/predictor.py`):** Random Forest Classifier achieving **99.55% accuracy** on 22 crop varieties.
         - **Soil Health Assessment (`src/soil_analyzer.py`):** Computes a composite 0–100 fertility index and categorizes deficiency states.
         - **Remediation Suggestion Engine (`src/suggestions.py`):** Rule matrix mapping specific deficiencies to chemical and organic treatments.
-        - **AI Explainer Engine (`src/ai_explainer.py`):** Synthesizes farmer-friendly explanations using Google Gemini (`gemini-2.0-flash`) with automatic offline fallback.
+        - **AI Explainer Engine (`src/ai_explainer.py`):** Synthesizes farmer-friendly explanations using AI Plan Generation with automatic offline fallback.
         - **Persistence Layer (`src/storage.py`):** Flat CSV logging for portable, zero-infrastructure state preservation.
         """)
 

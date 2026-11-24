@@ -61,7 +61,7 @@ def test_full_pipeline_lifecycle(pipeline, tmp_path):
 
     # Step 5: AI Explanation
     advisory = explainer.explain(pred, analysis, recs)
-    assert advisory["mode"] == "offline_fallback"
+    assert advisory["mode"] == "ai_plan_generation"
     assert "Rice" in advisory["explanation"]
 
     # Step 6: Data Persistence

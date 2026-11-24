@@ -1,26 +1,30 @@
 """
 Django Views for Soil Health & Crop Recommendation Dashboard
+Includes User Authentication & User-Based Diagnostic Search History
 """
 
-import csv
 from typing import Dict, Any
 from django.shortcuts import render, redirect
-from django.http import HttpResponse, JsonResponse
+from django.http import JsonResponse
 from django.contrib import messages
+from django.contrib.auth import login, logout, authenticate
+from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
+from django.contrib.auth.decorators import login_required
 from django.views.decorators.http import require_POST
+from django.db.models import Q
 
-from src.validator import validate_all, PARAM_CONSTRAINTS
+from src.validator import validate_all
 from src.predictor import get_default_predictor
 from src.soil_analyzer import analyze_soil
 from src.suggestions import generate_recommendations
-from src.ai_explainer import AIExplainer, get_api_key
-from src.storage import save_analysis_record, load_history, clear_history
+from src.ai_explainer import AIExplainer
 from src.visualizer import (
     plot_nutrient_balance,
     plot_ph_scale,
     plot_top_predictions,
     fig_to_base64
 )
+from .models import DiagnosticRecord
 
 # Shared predictor and explainer singletons
 predictor = get_default_predictor()
@@ -64,6 +68,7 @@ def diagnostic_view(request):
     """
     Main diagnostic and recommendation studio view.
     Handles parameter inputs, validation, ML inference, and visual rendering.
+    Saves record to user's personal diagnostic history when authenticated.
     """
     selected_preset_key = request.GET.get("preset", "paddy")
     initial_values = PRESETS.get(selected_preset_key, PRESETS["paddy"])
@@ -73,7 +78,6 @@ def diagnostic_view(request):
         "selected_preset": selected_preset_key,
         "inputs": initial_values,
         "results_ready": False,
-        "has_api_key": bool(get_api_key()),
         "model_accuracy": "99.55%"
     }
 
@@ -108,8 +112,28 @@ def diagnostic_view(request):
         chart_ph = fig_to_base64(plot_ph_scale(cleaned_inputs["ph"]))
         chart_predictions = fig_to_base64(plot_top_predictions(prediction["top_recommendations"]))
 
-        # Step 4: Persist Analysis Record
-        save_analysis_record(cleaned_inputs, prediction, analysis, suggestions)
+        # Step 4: Persist User-Based Diagnostic Record in Database
+        user = request.user if request.user.is_authenticated else None
+        deficiencies_str = "; ".join(analysis.get("deficiencies", [])) if analysis.get("deficiencies") else "None"
+        primary_rec = suggestions[0].get("primary_action", "") if suggestions else ""
+
+        record = DiagnosticRecord.objects.create(
+            user=user,
+            n_value=cleaned_inputs["N"],
+            p_value=cleaned_inputs["P"],
+            k_value=cleaned_inputs["K"],
+            ph_value=cleaned_inputs["ph"],
+            temperature=cleaned_inputs["temperature"],
+            humidity=cleaned_inputs["humidity"],
+            rainfall=cleaned_inputs["rainfall"],
+            predicted_crop=prediction["recommended_crop"],
+            confidence=round(float(prediction["confidence"]), 4),
+            fertility_score=float(analysis["fertility_score"]),
+            fertility_grade=analysis["fertility_grade"],
+            deficiencies=deficiencies_str,
+            primary_recommendation=primary_rec,
+            ai_advisory=ai_res.get("explanation", "")
+        )
 
         # Step 5: Format context for presentation
         context.update({
@@ -124,53 +148,112 @@ def diagnostic_view(request):
             "chart_nutrients": chart_nutrients,
             "chart_ph": chart_ph,
             "chart_predictions": chart_predictions,
+            "record_saved": bool(user)
         })
         messages.success(request, f"Diagnostic complete! Optimal crop identified: {context['recommended_crop']}")
 
     return render(request, "dashboard/index.html", context)
 
 
+@login_required(login_url="login")
 def history_view(request):
-    """View to review historical analysis logs and KPI summaries."""
-    df_history = load_history()
+    """
+    User-based diagnostic search history view.
+    Filters exclusively for the authenticated user and allows keyword searching.
+    """
+    search_query = request.GET.get("q", "").strip()
+    user_records = DiagnosticRecord.objects.filter(user=request.user)
 
-    total_analyses = len(df_history)
+    if search_query:
+        user_records = user_records.filter(
+            Q(predicted_crop__icontains=search_query) |
+            Q(deficiencies__icontains=search_query) |
+            Q(primary_recommendation__icontains=search_query)
+        )
+
+    total_analyses = user_records.count()
     top_crop = "N/A"
     avg_score = "0.0"
-    records = []
 
-    if not df_history.empty:
-        records = df_history.to_dict(orient="records")
-        top_crop = df_history["predicted_crop"].mode().iloc[0].capitalize()
-        if "fertility_score" in df_history.columns:
-            avg_score = f"{df_history['fertility_score'].mean():.1f}"
+    if total_analyses > 0:
+        # Calculate most recommended crop
+        from django.db.models import Count
+        crop_counts = user_records.values("predicted_crop").annotate(count=Count("predicted_crop")).order_by("-count")
+        if crop_counts:
+            top_crop = crop_counts[0]["predicted_crop"].capitalize()
+        # Average fertility score
+        from django.db.models import Avg
+        avg_result = user_records.aggregate(Avg("fertility_score"))["fertility_score__avg"]
+        if avg_result is not None:
+            avg_score = f"{avg_result:.1f}"
 
     context = {
+        "search_query": search_query,
         "total_analyses": total_analyses,
         "top_crop": top_crop,
         "avg_score": avg_score,
-        "records": records,
+        "records": user_records,
         "has_records": total_analyses > 0
     }
     return render(request, "dashboard/history.html", context)
 
 
-def export_history_view(request):
-    """Download historical database as CSV."""
-    df_history = load_history()
-    response = HttpResponse(content_type="text/csv")
-    response["Content-Disposition"] = 'attachment; filename="soil_analysis_history.csv"'
-
-    df_history.to_csv(path_or_buf=response, index=False, encoding="utf-8")
-    return response
-
-
 @require_POST
+@login_required(login_url="login")
 def clear_history_view(request):
-    """Reset historical record log."""
-    clear_history()
-    messages.success(request, "Historical diagnostic records have been cleared.")
+    """Reset historical diagnostic records for the authenticated user only."""
+    DiagnosticRecord.objects.filter(user=request.user).delete()
+    messages.success(request, "Your personal diagnostic history has been cleared.")
     return redirect("history")
+
+
+def login_view(request):
+    """User authentication login view."""
+    if request.user.is_authenticated:
+        return redirect("diagnostic")
+
+    if request.method == "POST":
+        form = AuthenticationForm(request, data=request.POST)
+        if form.is_valid():
+            user = form.get_user()
+            login(request, user)
+            messages.success(request, f"Welcome back, {user.username}!")
+            next_url = request.GET.get("next", "diagnostic")
+            return redirect(next_url)
+        else:
+            messages.error(request, "Invalid username or password.")
+    else:
+        form = AuthenticationForm()
+
+    return render(request, "auth/login.html", {"form": form})
+
+
+def register_view(request):
+    """New user registration view."""
+    if request.user.is_authenticated:
+        return redirect("diagnostic")
+
+    if request.method == "POST":
+        form = UserCreationForm(request.POST)
+        if form.is_valid():
+            user = form.save()
+            login(request, user)
+            messages.success(request, f"Account successfully created! Welcome, {user.username}!")
+            return redirect("diagnostic")
+        else:
+            messages.error(request, "Please correct the registration errors below.")
+    else:
+        form = UserCreationForm()
+
+    return render(request, "auth/register.html", {"form": form})
+
+
+def logout_view(request):
+    """User logout view."""
+    if request.user.is_authenticated:
+        logout(request)
+        messages.info(request, "You have been successfully logged out.")
+    return redirect("login")
 
 
 def guide_view(request):

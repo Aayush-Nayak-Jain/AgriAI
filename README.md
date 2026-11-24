@@ -1,12 +1,12 @@
 # 🌱 Soil Analysis and Crop Recommendation System
 
 [![Python](https://img.shields.io/badge/Python-3.10%2B-blue.svg)](https://www.python.org/)
-[![Streamlit](https://img.shields.io/badge/Streamlit-1.30%2B-red.svg)](https://streamlit.io/)
+[![Django](https://img.shields.io/badge/Django-5.2-green.svg)](https://www.djangoproject.com/)
 [![Scikit-Learn](https://img.shields.io/badge/Scikit--Learn-1.3%2B-orange.svg)](https://scikit-learn.org/)
-[![Google Gemini API](https://img.shields.io/badge/Google%20Gemini-Flash-green.svg)](https://aistudio.google.com/)
-[![Tests](https://img.shields.io/badge/Pytest-36%20Passed-brightgreen.svg)](tests/)
+[![AI Plan Generation](https://img.shields.io/badge/AI%20Plan%20Generation-Active-brightgreen.svg)]()
+[![Tests](https://img.shields.io/badge/Pytest-44%20Passed-brightgreen.svg)](tests/)
 
-An AI-driven agricultural decision-support platform designed to analyze routine soil nutrient parameters, assess soil fertility, predict optimal crops using Machine Learning, detect nutrient deficiencies, suggest targeted chemical and organic soil amendments, and generate farmer-friendly explanations using Google's Gemini API with resilient offline fallback capability.
+An AI-driven agricultural decision-support platform designed to analyze routine soil nutrient parameters, assess soil fertility, predict optimal crops using Machine Learning, detect nutrient deficiencies, suggest targeted chemical and organic soil amendments, and synthesize farmer-friendly guidance using an advanced **AI Plan Generation Engine** with resilient offline fallback capability.
 
 ---
 
@@ -27,44 +27,47 @@ An AI-driven agricultural decision-support platform designed to analyze routine 
    - Fertilizer prescriptions for Nitrogen (Urea / FYM), Phosphorus (SSP / bone meal), and Potassium (MOP / wood ash).
    - Sustainable organic matter and soil structure conditioning guidelines.
 
-4. **Generative AI Agronomic Advisory (Google Gemini):**
-   - Integrates `gemini-2.0-flash` to synthesize accessible, encouraging, non-technical advisory reports for farmers and students.
-   - **Intelligent Offline Fallback:** Guaranteed 100% application uptime; automatically generates structured rule-based reports if offline or unauthenticated.
+4. **AI Plan Generation & Agronomic Advisory:**
+   - Generates accessible, encouraging, non-technical advisory plans and field management practices for farmers and students.
+   - **Intelligent Offline Fallback:** Guaranteed 100% application uptime; automatically generates structured rule-based advisory plans if offline or unauthenticated.
 
-5. **Interactive Streamlit Dashboard & Persistence:**
-   - One-click scenario presets (*Paddy Rice*, *Coffee Plantation*, *Cotton Soil*, *Degraded Acidic Soil*, *Alkaline Saline Soil*).
-   - Matplotlib diagnostic visualizations (NPK benchmark bands, 0–14 pH spectrum, top-3 crop probabilities).
-   - Historical record tracking in flat-file CSV (`data/history/analysis_history.csv`) with in-app data search, filtering, and one-click CSV download.
+5. **Modern Django Web Architecture & User-Based Search History:**
+   - **User Authentication:** Complete registration, login, and secure session management.
+   - **Personalized Search History:** Logged-in users retain their own private diagnostic records, complete with instant keyword search filtering across crops, deficiencies, and remedies.
+   - **Preset Agricultural Scenarios:** Instant one-click presets (*Paddy Rice*, *Coffee Plantation*, *Cotton Belt*, *Degraded Acidic Soil*, *Alkaline Saline Soil*).
+   - **Responsive Visual Theme:** Professional agricultural green design built with Bootstrap 5, interactive SVG meters, and responsive tables.
 
 ---
 
 ## 🏗️ System Architecture
 
 ```text
-                 User / Farmer
-                       │
-                       ▼
-            Streamlit Web Interface (app.py)
-                       │
-                       ▼
-           Input Validation (validator.py)
-                       │
-         ┌─────────────┴─────────────┐
-         ▼                           ▼
-Soil Analyzer (soil_analyzer.py)  ML Predictor (predictor.py)
-         │                           │
-         ▼                           │
-Suggestion Engine (suggestions.py)   │
-         │                           │
-         └─────────────┬─────────────┘
-                       ▼
-          AI Explainer (ai_explainer.py)
-          (Google Gemini API / Fallback)
-                       │
-         ┌─────────────┴─────────────┐
-         ▼                           ▼
-Visualization Dashboard        CSV Storage (storage.py)
-(visualizer.py)                (analysis_history.csv)
+                 Farmer / Agronomist
+                         │
+                         ▼
+             Django Web App (soil_project)
+             ├── Authentication & Sessions
+             └── Diagnostic Views (dashboard)
+                         │
+                         ▼
+            Input Validation (validator.py)
+                         │
+          ┌──────────────┴──────────────┐
+          ▼                             ▼
+ Soil Analyzer (soil_analyzer.py)   ML Predictor (predictor.py)
+          │                             │
+          ▼                             │
+ Suggestion Engine (suggestions.py)     │
+          │                             │
+          └──────────────┬──────────────┘
+                         ▼
+             AI Plan Generation Engine
+             (ai_explainer.py / Fallback)
+                         │
+          ┌──────────────┴──────────────┐
+          ▼                             ▼
+ Interactive UI Visuals         User-Based Search History
+ (Bootstrap 5 & SVG Gauges)     (Django ORM / SQLite)
 ```
 
 ---
@@ -73,44 +76,53 @@ Visualization Dashboard        CSV Storage (storage.py)
 
 ```text
 p:/aashish/
-├── app.py                         # Main Streamlit web application
-├── requirements.txt               # Pinned Python project dependencies
-├── .env.example                   # Template for Gemini API key
-├── README.md                      # Comprehensive project guide
-├── run_app.bat                    # One-click Windows application launcher
+├── manage.py                      # Django management script
+├── soil_project/                  # Django project configuration
+│   ├── settings.py                # Database, templates, auth config
+│   ├── urls.py                    # Root URL router
+│   ├── wsgi.py                    # WSGI entry point
+│   └── asgi.py                    # ASGI entry point
+├── dashboard/                     # Core Django agricultural app
+│   ├── models.py                  # DiagnosticRecord model linked to User
+│   ├── views.py                   # Diagnostic, history, search, and auth views
+│   ├── urls.py                    # Dashboard routes
+│   └── admin.py                   # Django admin model registration
+├── templates/                     # Bootstrap 5 HTML templates
+│   ├── base.html                  # Master navbar, auth controls & footer
+│   ├── auth/                      # Login and registration templates
+│   │   ├── login.html
+│   │   └── register.html
+│   └── dashboard/                 # Application feature templates
+│       ├── index.html             # Diagnostic studio & AI plan display
+│       ├── history.html           # User-based search history & stats
+│       └── guide.html             # Agronomic guide & system architecture
+├── static/                        # Static assets (CSS, JS, images)
+├── app.py                         # Streamlit standalone app
+├── run_django.bat                 # One-click Windows Django launcher
+├── run_app.bat                    # One-click Windows Streamlit launcher
 ├── run_tests.bat                  # One-click Windows test runner
-├── Soil_Analysis_Development_Plan.md # 5-week engineering roadmap
-├── Soil_Analysis_Project_Proposal.md # Academic proposal specification
+├── requirements.txt               # Pinned Python dependencies
 ├── data/
-│   ├── raw/                       # Original benchmark dataset (Crop_recommendation.csv)
-│   └── history/                   # Persisted user analysis logs (analysis_history.csv)
+│   └── raw/                       # Crop_recommendation.csv dataset
 ├── models/
 │   ├── crop_rf_model.joblib       # Serialized Random Forest model bundle
 │   ├── evaluation_report.json     # Quantitative benchmark metrics
-│   └── confusion_matrix.png       # 22-class evaluation confusion matrix plot
-├── notebooks/
-│   └── 01_eda_and_model_training.ipynb # Exploratory data analysis & model training notebook
-├── scripts/
-│   ├── create_notebook.py         # Notebook generator script
-│   ├── demo_pipeline.py           # E2E CLI pipeline demonstration script
-│   └── setup_and_download.py      # Dataset acquisition & directory initialization
+│   └── confusion_matrix.png       # 22-class confusion matrix plot
 ├── src/
-│   ├── __init__.py
-│   ├── ai_explainer.py            # Google Gemini API client & offline fallback
+│   ├── ai_explainer.py            # AI plan generation & fallback engine
 │   ├── predictor.py               # Standalone ML inference engine
-│   ├── soil_analyzer.py           # Agronomic thresholding & fertility score logic
-│   ├── storage.py                 # Historical record persistence & CSV export
+│   ├── soil_analyzer.py           # Agronomic thresholding & fertility score
 │   ├── suggestions.py             # Physical & chemical soil remediation engine
 │   ├── validator.py               # Biological bounds validation & sanitization
-│   └── visualizer.py              # Matplotlib visual diagnostics & spectrum plots
+│   └── visualizer.py              # Visual diagnostics & spectrum plots
 └── tests/
-    ├── test_ai_explainer.py       # Unit tests for AI explainer & fallback
-    ├── test_analyzer.py           # Unit tests for soil fertility analysis
-    ├── test_e2e_integration.py    # End-to-end integration lifecycle test suite
-    ├── test_predictor.py          # Unit tests for ML inference
-    ├── test_storage.py            # Unit tests for persistence layer
-    ├── test_suggestions.py        # Unit tests for remediation engine
-    └── test_validator.py          # Unit tests for input validation
+    ├── test_django_frontend.py    # Django auth, history & diagnostic tests
+    ├── test_ai_explainer.py       # AI plan generation & fallback tests
+    ├── test_analyzer.py           # Soil fertility analysis tests
+    ├── test_e2e_integration.py    # End-to-end integration tests
+    ├── test_predictor.py          # ML inference tests
+    ├── test_suggestions.py        # Remediation engine tests
+    └── test_validator.py          # Input validation tests
 ```
 
 ---
@@ -119,7 +131,7 @@ p:/aashish/
 
 ### 1. Prerequisites
 - **Python:** 3.10, 3.11, 3.12, or 3.13 installed.
-- **Git** (optional, for version control).
+- **Git** (optional).
 
 ### 2. Environment Setup
 Clone or navigate to the repository directory:
@@ -132,31 +144,36 @@ Install the dependencies:
 pip install -r requirements.txt
 ```
 
-### 3. API Key Configuration (Optional)
-To enable live generative explanations powered by Google Gemini:
-1. Obtain a free API key at [Google AI Studio](https://aistudio.google.com/).
-2. Copy `.env.example` to `.env`:
-   ```bash
-   copy .env.example .env
-   ```
-3. Insert your key into `.env`:
+### 3. Database Migration
+Apply database migrations for authentication and diagnostic records:
+```bash
+python manage.py migrate
+```
+
+### 4. AI Plan Generation Configuration (Optional)
+To enable live online AI plan generation:
+1. Provide your API key in `.env`:
    ```env
    GEMINI_API_KEY=your_actual_api_key_here
    ```
-> *Note:* If no key is provided, the application automatically uses the built-in **Local Agronomic Intelligence Engine** with zero downtime.
+> *Note:* If no API key is provided, the system automatically uses the resilient **Offline Rule-Based AI Engine** with zero downtime.
 
 ---
 
 ## 💻 Running the Application
 
-### Option A: One-Click Windows Launcher
-Double-click **`run_app.bat`** in the project folder.
+### Option A: Django Web Application (Recommended)
+Double-click **`run_django.bat`** or run:
+```bash
+python manage.py runserver 0.0.0.0:8000
+```
+Open your browser at `http://localhost:8000`.
 
-### Option B: Terminal Command
+### Option B: Streamlit Standalone Application
+Double-click **`run_app.bat`** or run:
 ```bash
 streamlit run app.py
 ```
-The application will open in your browser at `http://localhost:8501`.
 
 ### Option C: CLI Pipeline Demonstration
 To run a fast command-line demonstration across three realistic agricultural scenarios:
@@ -164,23 +181,17 @@ To run a fast command-line demonstration across three realistic agricultural sce
 python scripts/demo_pipeline.py
 ```
 
-### Option D: Retraining the Model
-To retrain the benchmarked models and regenerate `crop_rf_model.joblib`:
-```bash
-python src/train.py
-```
-
 ---
 
 ## 🧪 Automated Testing
 
-To run the complete test suite (36 tests):
+Run the full automated test suite (44 tests):
 ```bash
 python -m pytest -v
 ```
 Or double-click **`run_tests.bat`**.
 
-All 36 tests validate input boundaries, nutrient classifications, ML predictions, suggestion matrices, offline fallback mechanisms, storage operations, and end-to-end integration.
+All 44 tests validate Django authentication flows, user-based search history isolation, ML inference precision, fertility grading, targeted remediation logic, and AI plan generation fallbacks.
 
 ---
 
@@ -217,9 +228,3 @@ Trained on an 80/20 stratified split (1,760 train samples, 440 test samples) acr
 - **Moderately Acidic ($5.5 - 6.5$):** Light liming at $1.0 - 1.5\text{ t/ha}$.
 - **Neutral / Optimal ($6.5 - 7.5$):** Ideal nutrient availability; maintain organic matter.
 - **Alkaline ($> 7.5$):** Incorporate Agricultural Gypsum ($\text{CaSO}_4 \cdot 2\text{H}_2\text{O}$ / elemental sulfur) at $1.0 - 2.5\text{ t/ha}$.
-
----
-
-## 📄 License & Credits
-Developed as an applied precision agriculture AI application following the [Soil_Analysis_Project_Proposal.md](Soil_Analysis_Project_Proposal.md).
-

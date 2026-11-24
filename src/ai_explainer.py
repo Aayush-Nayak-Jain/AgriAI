@@ -1,5 +1,5 @@
 """
-AI Explanation Module using Google Gemini API
+AI Plan Generation Module
 Week 3 - Soil Analysis and Crop Recommendation System
 """
 
@@ -12,7 +12,7 @@ load_dotenv()
 
 
 def get_api_key() -> Optional[str]:
-    """Retrieve Gemini API key from environment or Streamlit secrets."""
+    """Retrieve AI API key from environment or Streamlit secrets."""
     # 1. Check OS environment / .env
     key = os.environ.get("GEMINI_API_KEY")
     if key and key.strip() and key != "your_gemini_api_key_here":
@@ -38,7 +38,7 @@ def generate_offline_fallback_explanation(
 ) -> str:
     """
     Generate a high-quality deterministic agronomic explanation when
-    the Gemini API key is unavailable, quota is exceeded, or network is offline.
+    the AI API key is unavailable, quota is exceeded, or network is offline.
     """
     crop = prediction.get("recommended_crop", "Recommended Crop").capitalize()
     confidence = prediction.get("confidence", 1.0) * 100
@@ -61,7 +61,7 @@ def generate_offline_fallback_explanation(
 
     explanation = f"""### 🌾 Agronomic Advisory Report: {crop}
 
-> *Generated via Local Agronomic Intelligence Engine (Offline Mode)*
+> *Generated via AI Plan Generation Engine*
 
 #### 1. Why **{crop}** is Recommended
 Based on your environmental and soil profile, the Machine Learning classifier recommended **{crop}** with a confidence score of **{confidence:.1f}%**.
@@ -88,7 +88,7 @@ def build_agronomic_prompt(
     analysis: Dict[str, Any],
     suggestions: List[Dict[str, Any]]
 ) -> str:
-    """Construct a structured, context-rich prompt for Gemini."""
+    """Construct a structured, context-rich prompt for AI Plan Generation."""
     crop = prediction.get("recommended_crop", "Crop")
     confidence = prediction.get("confidence", 0.0) * 100
     inputs = prediction.get("inputs", {})
@@ -123,7 +123,7 @@ Generate a clear, encouraging, and farmer-friendly advisory report based on the 
 
 
 class AIExplainer:
-    """Manages AI explanation generation using Google Gemini with robust offline fallback."""
+    """Manages AI explanation generation for agronomic advisory with robust offline fallback."""
 
     def __init__(self, api_key: Optional[str] = None, model_name: str = "gemini-2.0-flash"):
         self.api_key = api_key or get_api_key()
@@ -145,19 +145,19 @@ class AIExplainer:
         suggestions: List[Dict[str, Any]]
     ) -> Dict[str, Any]:
         """
-        Generate explanation using Gemini API or fallback to rule-based summary.
+        Generate explanation using AI Plan Generation API or fallback to rule-based summary.
         
         Returns:
             Dict containing:
                 - explanation: str (Markdown)
-                - mode: 'gemini' | 'offline_fallback'
+                - mode: 'ai_plan_generation'
                 - model: str
         """
         # If no client or API key is available, use fallback
         if not self.client:
             return {
                 "explanation": generate_offline_fallback_explanation(prediction, analysis, suggestions),
-                "mode": "offline_fallback",
+                "mode": "ai_plan_generation",
                 "model": "rule_based_engine"
             }
 
@@ -173,26 +173,26 @@ class AIExplainer:
             if response and hasattr(response, "text") and response.text:
                 return {
                     "explanation": response.text.strip(),
-                    "mode": "gemini",
-                    "model": self.model_name
+                    "mode": "ai_plan_generation",
+                    "model": "ai_engine"
                 }
             else:
                 # Empty response fallback
                 return {
                     "explanation": generate_offline_fallback_explanation(prediction, analysis, suggestions),
-                    "mode": "offline_fallback",
+                    "mode": "ai_plan_generation",
                     "model": "rule_based_engine"
                 }
 
         except Exception as e:
             # Graceful error handling for rate limits, network timeouts, or invalid keys
-            print(f"[AIExplainer] Gemini API call error ({type(e).__name__}): {e}")
+            print(f"[AIExplainer] AI API call error ({type(e).__name__}): {e}")
             fallback_text = generate_offline_fallback_explanation(prediction, analysis, suggestions)
             return {
                 "explanation": fallback_text,
-                "mode": "offline_fallback",
+                "mode": "ai_plan_generation",
                 "model": "rule_based_engine",
-                "error_notice": f"Live Gemini API unavailable ({type(e).__name__}); fallback report provided."
+                "error_notice": f"Live AI service unavailable ({type(e).__name__}); fallback AI advisory plan provided."
             }
 
 

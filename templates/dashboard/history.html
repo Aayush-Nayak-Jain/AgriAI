@@ -1,54 +1,75 @@
 {% extends 'base.html' %}
 
-{% block title %}Historical Analysis Log | AgriAI{% endblock %}
+{% block title %}My Diagnostic History | AgriAI{% endblock %}
 
 {% block content %}
 <div class="hero-banner">
-    <h1 class="hero-title">📜 Historical Soil Diagnostics & Export Center</h1>
+    <h1 class="hero-title">📜 My Diagnostic Search History</h1>
     <p class="hero-subtitle">
-        Review, inspect, filter, and download longitudinal soil health and crop prediction records.
+        Review, search, and track your personal longitudinal soil health and crop prediction records.
     </p>
 </div>
 
 <!-- KPI Cards -->
 <div class="row g-3 mb-4">
-    <div class="col-md-3 col-6">
+    <div class="col-md-4 col-12">
         <div class="kpi-card">
             <div class="kpi-val text-success">{{ total_analyses }}</div>
-            <div class="kpi-lbl">Total Analyses</div>
+            <div class="kpi-lbl">Total Personal Diagnoses</div>
         </div>
     </div>
-    <div class="col-md-3 col-6">
+    <div class="col-md-4 col-6">
         <div class="kpi-card">
             <div class="kpi-val text-primary">🌾 {{ top_crop }}</div>
-            <div class="kpi-lbl">Top Recommended Crop</div>
+            <div class="kpi-lbl">Most Recommended Crop</div>
         </div>
     </div>
-    <div class="col-md-3 col-6">
+    <div class="col-md-4 col-6">
         <div class="kpi-card">
             <div class="kpi-val text-dark">{{ avg_score }} <span class="fs-6 text-muted">/ 100</span></div>
-            <div class="kpi-lbl">Average Fertility Score</div>
+            <div class="kpi-lbl">Average Fertility Index</div>
         </div>
     </div>
-    <div class="col-md-3 col-6">
-        <div class="kpi-card d-flex flex-column justify-content-center h-100">
-            <a href="{% url 'export_history' %}" class="btn btn-outline-success fw-bold py-2">
-                <i class="bi bi-download me-1"></i> Download CSV
-            </a>
-            <div class="kpi-lbl mt-2">Export Data</div>
+</div>
+
+<!-- Search Bar & Filters -->
+<div class="custom-card mb-4 p-3">
+    <form method="GET" action="{% url 'history' %}" class="row g-2 align-items-center">
+        <div class="col-md-9 col-12">
+            <div class="input-group">
+                <span class="input-group-text bg-white border-end-0">
+                    <i class="bi bi-search text-muted"></i>
+                </span>
+                <input type="text" name="q" class="form-control border-start-0 ps-0" placeholder="Search your history by crop name, deficiency, or recommendation..." value="{{ search_query }}">
+            </div>
         </div>
-    </div>
+        <div class="col-md-3 col-12 d-flex gap-2">
+            <button type="submit" class="btn btn-agri flex-grow-1 py-2">
+                Search
+            </button>
+            {% if search_query %}
+                <a href="{% url 'history' %}" class="btn btn-outline-secondary py-2" title="Reset filter">
+                    <i class="bi bi-x-circle"></i>
+                </a>
+            {% endif %}
+        </div>
+    </form>
 </div>
 
 <!-- Records Table -->
 <div class="custom-card">
     <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
-        <h4 class="fw-bold mb-0">Diagnostic Activity Log</h4>
+        <h4 class="fw-bold mb-0">
+            Personal Diagnostic Records
+            {% if search_query %}
+                <span class="fs-6 text-muted fw-normal">(Filtered by: "{{ search_query }}")</span>
+            {% endif %}
+        </h4>
         {% if has_records %}
-            <form method="POST" action="{% url 'clear_history' %}" onsubmit="return confirm('Are you sure you want to permanently clear all historical diagnostic records?');">
+            <form method="POST" action="{% url 'clear_history' %}" onsubmit="return confirm('Are you sure you want to permanently clear your personal diagnostic history?');">
                 {% csrf_token %}
                 <button type="submit" class="btn btn-sm btn-outline-danger">
-                    <i class="bi bi-trash3 me-1"></i> Clear History
+                    <i class="bi bi-trash3 me-1"></i> Clear My History
                 </button>
             </form>
         {% endif %}
@@ -65,7 +86,7 @@
                         <th>Fertility Index</th>
                         <th>N-P-K (kg/ha)</th>
                         <th>pH</th>
-                        <th>Climate (T / H / R)</th>
+                        <th>Climate</th>
                         <th>Deficiencies</th>
                         <th>Primary Action</th>
                     </tr>
@@ -73,24 +94,24 @@
                 <tbody>
                     {% for r in records %}
                         <tr>
-                            <td class="text-nowrap text-muted">{{ r.timestamp }}</td>
+                            <td class="text-nowrap text-muted">{{ r.created_at|date:"Y-m-d H:i" }}</td>
                             <td><strong class="text-success">🌾 {{ r.predicted_crop|capfirst }}</strong></td>
                             <td><span class="badge bg-light text-dark border">{{ r.confidence|floatformat:2 }}</span></td>
                             <td>
                                 <strong>{{ r.fertility_score }}</strong> 
                                 <span class="text-muted small">({{ r.fertility_grade }})</span>
                             </td>
-                            <td><code>{{ r.N }} / {{ r.P }} / {{ r.K }}</code></td>
-                            <td><code>{{ r.ph }}</code></td>
+                            <td><code>{{ r.n_value }} / {{ r.p_value }} / {{ r.k_value }}</code></td>
+                            <td><code>{{ r.ph_value }}</code></td>
                             <td class="text-muted">{{ r.temperature }}°C | {{ r.humidity }}% | {{ r.rainfall }}mm</td>
                             <td>
-                                {% if r.deficiencies == "None" %}
+                                {% if r.deficiencies == "None" or not r.deficiencies %}
                                     <span class="badge bg-success-subtle text-success">Optimal</span>
                                 {% else %}
                                     <span class="text-danger small">{{ r.deficiencies }}</span>
                                 {% endif %}
                             </td>
-                            <td class="text-truncate" style="max-width: 200px;" title="{{ r.primary_recommendation }}">
+                            <td class="text-truncate" style="max-width: 220px;" title="{{ r.primary_recommendation }}">
                                 {{ r.primary_recommendation }}
                             </td>
                         </tr>
@@ -101,10 +122,17 @@
     {% else %}
         <div class="text-center py-5 text-muted">
             <i class="bi bi-inbox fs-1 d-block mb-2 text-secondary"></i>
-            <p class="mb-3">No historical analyses recorded yet.</p>
-            <a href="{% url 'diagnostic' %}" class="btn btn-sm btn-agri">
-                <i class="bi bi-search me-1"></i> Run Your First Diagnostic
-            </a>
+            {% if search_query %}
+                <p class="mb-2">No records found matching "<strong>{{ search_query }}</strong>".</p>
+                <a href="{% url 'history' %}" class="btn btn-sm btn-outline-secondary">
+                    View All Records
+                </a>
+            {% else %}
+                <p class="mb-3">You don't have any diagnostic records saved yet.</p>
+                <a href="{% url 'diagnostic' %}" class="btn btn-sm btn-agri">
+                    <i class="bi bi-search me-1"></i> Run Your First Diagnostic
+                </a>
+            {% endif %}
         </div>
     {% endif %}
 </div>

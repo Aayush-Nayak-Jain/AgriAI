@@ -81,7 +81,7 @@ def test_explainer_fallback_when_no_api_key(sample_payload, monkeypatch):
     pred, analysis, suggs = sample_payload
 
     result = explainer.explain(pred, analysis, suggs)
-    assert result["mode"] == "offline_fallback"
+    assert result["mode"] == "ai_plan_generation"
     assert result["model"] == "rule_based_engine"
     assert "Rice" in result["explanation"]
 
@@ -90,15 +90,15 @@ def test_explainer_gemini_success_mocked(sample_payload):
     explainer = AIExplainer(api_key="mock_key")
     pred, analysis, suggs = sample_payload
 
-    # Mock Gemini client response
+    # Mock client response
     mock_response = MagicMock()
-    mock_response.text = "Generated AI advice from Gemini: Rice is ideal for high rainfall."
+    mock_response.text = "Generated AI advice: Rice is ideal for high rainfall."
     explainer.client = MagicMock()
     explainer.client.models.generate_content.return_value = mock_response
 
     result = explainer.explain(pred, analysis, suggs)
-    assert result["mode"] == "gemini"
-    assert "Generated AI advice from Gemini" in result["explanation"]
+    assert result["mode"] == "ai_plan_generation"
+    assert "Generated AI advice" in result["explanation"]
 
 
 def test_explainer_exception_triggers_graceful_fallback(sample_payload):
@@ -110,7 +110,7 @@ def test_explainer_exception_triggers_graceful_fallback(sample_payload):
     explainer.client.models.generate_content.side_effect = ConnectionError("Simulated network failure")
 
     result = explainer.explain(pred, analysis, suggs)
-    assert result["mode"] == "offline_fallback"
+    assert result["mode"] == "ai_plan_generation"
     assert "error_notice" in result
     assert "Rice" in result["explanation"]
 

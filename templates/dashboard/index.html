@@ -8,12 +8,12 @@
     <h1 class="hero-title">🌱 Soil Diagnostic & AI Crop Recommendation Platform</h1>
     <p class="hero-subtitle">
         An intelligent precision agriculture platform that validates soil chemistry, evaluates fertility health indices, 
-        predicts ideal crop varieties with 99.55% ML accuracy, and synthesizes expert agronomic advisories.
+        predicts ideal crop varieties with 99.55% ML accuracy, and synthesizes expert AI agronomic advisories.
     </p>
     <div class="hero-tags">
         <span class="hero-tag"><i class="bi bi-cpu me-1"></i> Random Forest ML</span>
         <span class="hero-tag"><i class="bi bi-eyedropper me-1"></i> Agronomic Benchmarking</span>
-        <span class="hero-tag"><i class="bi bi-stars me-1"></i> Google Gemini AI</span>
+        <span class="hero-tag"><i class="bi bi-stars me-1"></i> AI Plan Generation</span>
         <span class="hero-tag"><i class="bi bi-bar-chart-line me-1"></i> Visual Diagnostics</span>
     </div>
 </div>
@@ -122,6 +122,15 @@
                         <span class="text-success-emphasis fw-semibold">
                             <i class="bi bi-shield-check me-1"></i> Model Confidence: <strong>{{ confidence_pct }}%</strong>
                         </span>
+                        {% if record_saved %}
+                            <div class="mt-2 text-success small fw-semibold">
+                                <i class="bi bi-check-circle-fill me-1"></i> Saved to your personal search history
+                            </div>
+                        {% elif not request.user.is_authenticated %}
+                            <div class="mt-2 text-muted small">
+                                <i class="bi bi-info-circle me-1"></i> <a href="{% url 'login' %}" class="text-success fw-bold">Sign in</a> to save this diagnostic to your personal history.
+                            </div>
+                        {% endif %}
                     </div>
                     <div class="text-end border-start border-success-subtle ps-4">
                         <span class="text-secondary small fw-bold text-uppercase d-block">Soil Health Index</span>
@@ -148,7 +157,7 @@
                     </li>
                     <li class="nav-item" role="presentation">
                         <button class="nav-link fw-bold" id="ai-tab" data-bs-toggle="tab" data-bs-target="#ai-pane" type="button" role="tab">
-                            <i class="bi bi-robot me-1"></i> AI Advisory
+                            <i class="bi bi-robot me-1"></i> AI Plan Generation
                         </button>
                     </li>
                 </ul>
@@ -210,15 +219,11 @@
                         </div>
                     </div>
 
-                    <!-- Tab 3: AI Advisory -->
+                    <!-- Tab 3: AI Plan Generation -->
                     <div class="tab-pane fade" id="ai-pane" role="tabpanel">
                         <div class="d-flex justify-content-between align-items-center mb-3">
-                            <h5 class="fw-bold mb-0">AI Extension Specialist Advisory</h5>
-                            {% if ai_res.mode == 'gemini' %}
-                                <span class="badge bg-success"><i class="bi bi-stars me-1"></i> Google Gemini Live</span>
-                            {% else %}
-                                <span class="badge bg-warning text-dark"><i class="bi bi-cpu me-1"></i> Offline Intelligent Engine</span>
-                            {% endif %}
+                            <h5 class="fw-bold mb-0">AI Agronomic Extension Advisory</h5>
+                            <span class="badge bg-success"><i class="bi bi-stars me-1"></i> AI Plan Generation Engine</span>
                         </div>
 
                         <div class="p-3 bg-light rounded-3 border small" style="white-space: pre-wrap; font-family: inherit; line-height: 1.6;">{{ ai_res.explanation }}</div>
@@ -231,9 +236,9 @@
                 <div class="display-3 mb-3 text-success">🌱</div>
                 <h3 class="fw-bold">Ready to Diagnose Your Soil</h3>
                 <p class="text-muted col-lg-9 mx-auto">
-                    Fill in your soil analysis report parameters on the left or select a quick archetypal scenario above, then click <strong>Run Diagnostic</strong> to generate a comprehensive crop prediction, soil health assessment, and AI advisory.
+                    Fill in your soil analysis report parameters on the left or select a quick archetypal scenario above, then click <strong>Run Diagnostic</strong> to generate a comprehensive crop prediction, soil health assessment, and AI plan.
                 </p>
-                <div class="d-flex justify-content-center gap-3 mt-4">
+                <div class="d-flex justify-content-center gap-3 mt-4 flex-wrap">
                     <div class="p-3 bg-light rounded border text-start" style="width: 200px;">
                         <span class="fs-4">🌾</span>
                         <div class="fw-bold small mt-1">22 Crops Supported</div>
@@ -246,8 +251,8 @@
                     </div>
                     <div class="p-3 bg-light rounded border text-start" style="width: 200px;">
                         <span class="fs-4">🤖</span>
-                        <div class="fw-bold small mt-1">Gemini AI Guidance</div>
-                        <div class="text-muted fs-8">Farmer-friendly explanations</div>
+                        <div class="fw-bold small mt-1">AI Plan Generation</div>
+                        <div class="text-muted fs-8">Actionable farming advice</div>
                     </div>
                 </div>
             </div>
