@@ -333,7 +333,10 @@ def login_view(request):
             user = form.get_user()
             login(request, user)
             messages.success(request, f"Welcome back, {user.username}! Logged in successfully.")
-            next_url = request.GET.get("next", "diagnostic")
+            next_url = request.GET.get("next") or "diagnostic"
+            # Prevent redirecting to empty string or external URLs
+            if not next_url or not next_url.startswith("/"):
+                next_url = "diagnostic"
             return redirect(next_url)
         else:
             # Provide a clear, specific error without leaking which field is wrong
