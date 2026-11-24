@@ -12,41 +12,147 @@
                 <p class="text-muted small">Register to track and manage your personal soil analyses.</p>
             </div>
 
-            {% if form.errors %}
-                <div class="alert alert-danger py-2 small">
-                    <ul class="mb-0 ps-3">
-                        {% for field, errors in form.errors.items %}
-                            {% for error in errors %}
-                                <li>{{ error }}</li>
-                            {% endfor %}
-                        {% endfor %}
-                    </ul>
-                </div>
+            {% if messages %}
+                {% for msg in messages %}
+                    <div class="alert alert-{{ msg.tags|default:'danger' }} d-flex align-items-center py-2 small mb-3" role="alert">
+                        <i class="bi {% if msg.tags == 'error' %}bi-exclamation-octagon-fill{% elif msg.tags == 'success' %}bi-check-circle-fill{% else %}bi-info-circle-fill{% endif %} me-2 fs-5"></i>
+                        <div>{{ msg }}</div>
+                    </div>
+                {% endfor %}
             {% endif %}
 
-            <form method="POST" action="{% url 'register' %}">
+            <form method="POST" action="{% url 'register' %}" novalidate>
                 {% csrf_token %}
+
+                <!-- Username Field -->
                 <div class="mb-3">
-                    <label class="form-label small fw-semibold">Username</label>
-                    <input type="text" name="username" class="form-control" required autofocus placeholder="Choose a username" value="{{ form.username.value|default:'' }}">
-                </div>
-                <div class="mb-3">
-                    <label class="form-label small fw-semibold">Password</label>
-                    <input type="password" name="password1" class="form-control" required placeholder="Choose a strong password">
-                    <div class="form-text fs-8">At least 8 characters with a mix of letters and numbers.</div>
-                </div>
-                <div class="mb-3">
-                    <label class="form-label small fw-semibold">Confirm Password</label>
-                    <input type="password" name="password2" class="form-control" required placeholder="Repeat password">
+                    <label class="form-label small fw-semibold" for="id_username">Username</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-white border-end-0">
+                            <i class="bi bi-person text-muted"></i>
+                        </span>
+                        <input
+                            type="text"
+                            name="username"
+                            id="id_username"
+                            class="form-control border-start-0 {% if form.username.errors %}is-invalid{% elif form.is_bound and not form.username.errors %}is-valid{% endif %}"
+                            required
+                            autofocus
+                            autocomplete="username"
+                            placeholder="Choose a unique username"
+                            value="{{ form.username.value|default:'' }}"
+                            aria-describedby="usernameHelp"
+                        >
+                        {% if form.username.errors %}
+                            <div class="invalid-feedback d-block">
+                                <i class="bi bi-exclamation-circle me-1"></i>
+                                {% for error in form.username.errors %}{{ error }}{% if not forloop.last %} &mdash; {% endif %}{% endfor %}
+                            </div>
+                        {% elif form.is_bound %}
+                            <div class="valid-feedback d-block">
+                                <i class="bi bi-check-circle me-1"></i> Username looks good!
+                            </div>
+                        {% endif %}
+                    </div>
+                    <div id="usernameHelp" class="form-text small text-muted mt-1">
+                        <i class="bi bi-info-circle me-1"></i> Letters, digits, and <code>@/./+/-/_</code> only. Max 150 characters.
+                    </div>
                 </div>
 
-                <button type="submit" class="btn btn-agri w-100 py-2 mt-2">
+                <!-- Password Field -->
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold" for="id_password1">Password</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-white border-end-0">
+                            <i class="bi bi-lock text-muted"></i>
+                        </span>
+                        <input
+                            type="password"
+                            name="password1"
+                            id="id_password1"
+                            class="form-control border-start-0 border-end-0 {% if form.password1.errors %}is-invalid{% elif form.is_bound and not form.password1.errors %}is-valid{% endif %}"
+                            required
+                            autocomplete="new-password"
+                            placeholder="Choose a strong password"
+                            aria-describedby="passwordHelp"
+                            oninput="checkPasswordStrength(this.value)"
+                        >
+                        <button class="btn btn-outline-secondary border-start-0" type="button" id="togglePass1" title="Toggle password visibility">
+                            <i class="bi bi-eye" id="togglePass1Icon"></i>
+                        </button>
+                        {% if form.password1.errors %}
+                            <div class="invalid-feedback d-block">
+                                <i class="bi bi-exclamation-circle me-1"></i>
+                                {% for error in form.password1.errors %}{{ error }}{% if not forloop.last %} &mdash; {% endif %}{% endfor %}
+                            </div>
+                        {% elif form.is_bound %}
+                            <div class="valid-feedback d-block">
+                                <i class="bi bi-check-circle me-1"></i> Password is acceptable.
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    <!-- Password strength bar -->
+                    <div class="mt-2" id="strengthBarWrapper" style="display:none;">
+                        <div class="progress" style="height: 5px;">
+                            <div class="progress-bar" id="strengthBar" role="progressbar" style="width: 0%;"></div>
+                        </div>
+                        <div class="form-text small mt-1" id="strengthLabel"></div>
+                    </div>
+
+                    <!-- Password rules hint box -->
+                    <div id="passwordHelp" class="mt-2 p-2 bg-light rounded border small">
+                        <div class="fw-semibold text-muted mb-1"><i class="bi bi-shield-check me-1 text-success"></i> Password Requirements:</div>
+                        <ul class="mb-0 ps-3 text-muted" style="font-size: 0.8rem; line-height: 1.8;">
+                            <li id="rule-length">At least <strong>8 characters</strong> long</li>
+                            <li id="rule-not-numeric">Must not be <strong>entirely numeric</strong></li>
+                            <li id="rule-not-common">Must not be a <strong>commonly used</strong> password</li>
+                            <li id="rule-not-similar">Must not be too <strong>similar to your username</strong></li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Confirm Password Field -->
+                <div class="mb-4">
+                    <label class="form-label small fw-semibold" for="id_password2">Confirm Password</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-white border-end-0">
+                            <i class="bi bi-lock-fill text-muted"></i>
+                        </span>
+                        <input
+                            type="password"
+                            name="password2"
+                            id="id_password2"
+                            class="form-control border-start-0 border-end-0 {% if form.password2.errors %}is-invalid{% elif form.is_bound and not form.password2.errors %}is-valid{% endif %}"
+                            required
+                            autocomplete="new-password"
+                            placeholder="Repeat your password"
+                            oninput="checkPasswordMatch()"
+                        >
+                        <button class="btn btn-outline-secondary border-start-0" type="button" id="togglePass2" title="Toggle password visibility">
+                            <i class="bi bi-eye" id="togglePass2Icon"></i>
+                        </button>
+                        {% if form.password2.errors %}
+                            <div class="invalid-feedback d-block">
+                                <i class="bi bi-exclamation-circle me-1"></i>
+                                {% for error in form.password2.errors %}{{ error }}{% if not forloop.last %} &mdash; {% endif %}{% endfor %}
+                            </div>
+                        {% elif form.is_bound %}
+                            <div class="valid-feedback d-block">
+                                <i class="bi bi-check-circle me-1"></i> Passwords match!
+                            </div>
+                        {% endif %}
+                    </div>
+                    <div class="form-text small text-muted mt-1" id="matchHint"></div>
+                </div>
+
+                <button type="submit" class="btn btn-agri w-100 py-2">
                     <i class="bi bi-person-plus-fill me-1"></i> Register & Get Started
                 </button>
             </form>
 
             <div class="text-center mt-4 pt-3 border-top small text-muted">
-                Already have an account? 
+                Already have an account?
                 <a href="{% url 'login' %}" class="text-success fw-bold text-decoration-none">Sign In</a>
             </div>
         </div>
@@ -54,3 +160,77 @@
 </div>
 {% endblock %}
 
+{% block extra_js %}
+<script>
+    // Toggle password visibility helpers
+    function toggleVisibility(buttonId, iconId, inputId) {
+        const btn = document.getElementById(buttonId);
+        if (!btn) return;
+        btn.addEventListener('click', function () {
+            const inp = document.getElementById(inputId);
+            const icon = document.getElementById(iconId);
+            const isPass = inp.type === 'password';
+            inp.type = isPass ? 'text' : 'password';
+            icon.className = isPass ? 'bi bi-eye-slash' : 'bi bi-eye';
+        });
+    }
+    toggleVisibility('togglePass1', 'togglePass1Icon', 'id_password1');
+    toggleVisibility('togglePass2', 'togglePass2Icon', 'id_password2');
+
+    // Password strength checker
+    function checkPasswordStrength(value) {
+        const bar = document.getElementById('strengthBar');
+        const label = document.getElementById('strengthLabel');
+        const wrapper = document.getElementById('strengthBarWrapper');
+        const ruleLength = document.getElementById('rule-length');
+        const ruleNumeric = document.getElementById('rule-not-numeric');
+
+        wrapper.style.display = value.length > 0 ? 'block' : 'none';
+
+        // Rule highlighting
+        if (value.length >= 8) {
+            ruleLength.style.color = '#16a34a';
+        } else {
+            ruleLength.style.color = '#dc3545';
+        }
+        if (!/^\d+$/.test(value) && value.length > 0) {
+            ruleNumeric.style.color = '#16a34a';
+        } else if (value.length > 0) {
+            ruleNumeric.style.color = '#dc3545';
+        }
+
+        // Strength score (simple heuristic)
+        let score = 0;
+        if (value.length >= 8) score++;
+        if (value.length >= 12) score++;
+        if (/[A-Z]/.test(value)) score++;
+        if (/[0-9]/.test(value)) score++;
+        if (/[^A-Za-z0-9]/.test(value)) score++;
+
+        const levels = [
+            { pct: '20%', cls: 'bg-danger',  text: '<i class="bi bi-shield-x me-1 text-danger"></i> Very weak' },
+            { pct: '40%', cls: 'bg-danger',   text: '<i class="bi bi-shield-exclamation me-1 text-danger"></i> Weak' },
+            { pct: '60%', cls: 'bg-warning',  text: '<i class="bi bi-shield-half me-1 text-warning"></i> Fair' },
+            { pct: '80%', cls: 'bg-info',     text: '<i class="bi bi-shield-check me-1 text-info"></i> Strong' },
+            { pct: '100%', cls: 'bg-success', text: '<i class="bi bi-shield-fill-check me-1 text-success"></i> Very strong' },
+        ];
+        const idx = Math.min(score, 4);
+        bar.style.width = levels[idx].pct;
+        bar.className = 'progress-bar ' + levels[idx].cls;
+        label.innerHTML = '<span class="text-muted">' + levels[idx].text + '</span>';
+    }
+
+    // Password match checker
+    function checkPasswordMatch() {
+        const p1 = document.getElementById('id_password1').value;
+        const p2 = document.getElementById('id_password2').value;
+        const hint = document.getElementById('matchHint');
+        if (p2.length === 0) { hint.innerHTML = ''; return; }
+        if (p1 === p2) {
+            hint.innerHTML = '<i class="bi bi-check-circle-fill text-success me-1"></i><span class="text-success">Passwords match</span>';
+        } else {
+            hint.innerHTML = '<i class="bi bi-x-circle-fill text-danger me-1"></i><span class="text-danger">Passwords do not match</span>';
+        }
+    }
+</script>
+{% endblock %}

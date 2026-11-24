@@ -323,7 +323,7 @@ def clear_history_view(request):
 
 
 def login_view(request):
-    """User authentication login view."""
+    """User authentication login view with per-field error handling."""
     if request.user.is_authenticated:
         return redirect("diagnostic")
 
@@ -332,11 +332,12 @@ def login_view(request):
         if form.is_valid():
             user = form.get_user()
             login(request, user)
-            messages.success(request, f"Welcome back, {user.username}!")
+            messages.success(request, f"Welcome back, {user.username}! Logged in successfully.")
             next_url = request.GET.get("next", "diagnostic")
             return redirect(next_url)
         else:
-            messages.error(request, "Invalid username or password.")
+            # Provide a clear, specific error without leaking which field is wrong
+            messages.error(request, "Sign-in failed: incorrect username or password. Please try again.")
     else:
         form = AuthenticationForm()
 
@@ -344,7 +345,7 @@ def login_view(request):
 
 
 def register_view(request):
-    """New user registration view."""
+    """New user registration view with granular per-field validation feedback."""
     if request.user.is_authenticated:
         return redirect("diagnostic")
 
@@ -353,10 +354,20 @@ def register_view(request):
         if form.is_valid():
             user = form.save()
             login(request, user)
-            messages.success(request, f"Account successfully created! Welcome, {user.username}!")
+            messages.success(request, f"Account created successfully! Welcome aboard, {user.username}!")
             return redirect("diagnostic")
         else:
-            messages.error(request, "Please correct the registration errors below.")
+            # Collect all field-level and non-field errors into a single flash for screen-reader users
+            all_errors = []
+            for field, errors in form.errors.items():
+                for error in errors:
+                    if field == "__all__":
+                        all_errors.append(error)
+                    else:
+                        label = form.fields[field].label if field in form.fields else field.replace("_", " ").title()
+                        all_errors.append(f"{label}: {error}")
+            if all_errors:
+                messages.error(request, " — ".join(all_errors))
     else:
         form = UserCreationForm()
 
