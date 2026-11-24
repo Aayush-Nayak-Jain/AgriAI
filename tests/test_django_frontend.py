@@ -171,3 +171,51 @@ class DjangoFrontendTests(TestCase):
         json_data = response.json()
         self.assertEqual(json_data["status"], "success")
         self.assertEqual(json_data["preset"]["N"], 80.0)
+
+    def test_v1_version_tag_removed(self):
+        """Test that v1.0.0 badge has been removed from UI templates."""
+        response = self.client.get(reverse("diagnostic"))
+        self.assertNotIn("v1.0.0", response.content.decode("utf-8"))
+
+        guide_res = self.client.get(reverse("guide"))
+        self.assertNotIn("v1.0.0", guide_res.content.decode("utf-8"))
+
+    def test_history_navbar_visibility_requires_auth(self):
+        """Test that My History navigation option is hidden for anonymous users and visible when logged in."""
+        # Anonymous user
+        anon_res = self.client.get(reverse("diagnostic"))
+        anon_content = anon_res.content.decode("utf-8")
+        self.assertNotIn('<i class="bi bi-clock-history me-1"></i> My History', anon_content)
+
+        # Logged in user
+        self.client.login(username=self.username, password="secure_password123")
+        auth_res = self.client.get(reverse("diagnostic"))
+        auth_content = auth_res.content.decode("utf-8")
+        self.assertIn('<i class="bi bi-clock-history me-1"></i> My History', auth_content)
+
+    def test_system_architecture_removed_from_guide(self):
+        """Test that the System Architecture section is completely removed from Science & Docs webpage."""
+        guide_res = self.client.get(reverse("guide"))
+        content = guide_res.content.decode("utf-8")
+        self.assertNotIn("System Architecture", content)
+        self.assertIn("Agronomic Science & Reference Standards", content)
+        self.assertIn("Macronutrient Benchmarks", content)
+        self.assertIn("Soil pH Classification", content)
+
+    def test_ai_plan_output_organized_no_raw_hashes_or_double_percent(self):
+        """Test that AI Plan Generation output is organized into semantic HTML without ### or %% in content."""
+        payload = {
+            "N": "80", "P": "40", "K": "40", "ph": "6.5",
+            "temperature": "24.0", "humidity": "82.0", "rainfall": "220.0"
+        }
+        response = self.client.post(reverse("diagnostic"), data=payload)
+        self.assertEqual(response.status_code, 200)
+        content = response.content.decode("utf-8")
+        
+        # Check that AI Plan tab is organized
+        self.assertIn("AI Agronomic Extension Advisory", content)
+        # Raw ### header symbols must be rendered/stripped
+        self.assertNotIn("### 🌾", content)
+        self.assertNotIn("#### 1.", content)
+        # Double %% must not appear in content
+        self.assertNotIn("%%", content)

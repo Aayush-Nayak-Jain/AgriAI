@@ -267,7 +267,7 @@ with st.sidebar:
 
     st.markdown("---")
     st.caption("🚀 **Model:** Random Forest (Accuracy: **99.55%**)")
-    st.caption("📦 **Version:** `v1.0.0` (Production Ready)")
+    st.caption("📦 **Production Ready:** Agricultural Intelligence System")
 
 
 # =========================================================

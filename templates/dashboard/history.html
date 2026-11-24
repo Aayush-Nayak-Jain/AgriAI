@@ -89,6 +89,7 @@
                         <th>Climate</th>
                         <th>Deficiencies</th>
                         <th>Primary Action</th>
+                        <th>AI Plan</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -111,14 +112,53 @@
                                     <span class="text-danger small">{{ r.deficiencies }}</span>
                                 {% endif %}
                             </td>
-                            <td class="text-truncate" style="max-width: 220px;" title="{{ r.primary_recommendation }}">
+                            <td class="text-truncate" style="max-width: 200px;" title="{{ r.primary_recommendation }}">
                                 {{ r.primary_recommendation }}
+                            </td>
+                            <td>
+                                {% if r.ai_advisory %}
+                                    <button type="button" class="btn btn-sm btn-outline-success py-1 px-2 text-nowrap" data-bs-toggle="modal" data-bs-target="#planModal{{ r.id }}" title="View AI Plan">
+                                        <i class="bi bi-stars me-1"></i> Plan
+                                    </button>
+                                {% else %}
+                                    <span class="text-muted small">-</span>
+                                {% endif %}
                             </td>
                         </tr>
                     {% endfor %}
                 </tbody>
             </table>
         </div>
+
+        <!-- AI Plan Modals -->
+        {% for r in records %}
+            {% if r.ai_advisory %}
+            <div class="modal fade" id="planModal{{ r.id }}" tabindex="-1" aria-labelledby="planModalLabel{{ r.id }}" aria-hidden="true">
+                <div class="modal-dialog modal-lg modal-dialog-scrollable">
+                    <div class="modal-content border-0 shadow">
+                        <div class="modal-header bg-success text-white">
+                            <h5 class="modal-title fw-bold" id="planModalLabel{{ r.id }}">
+                                <i class="bi bi-stars me-2"></i>AI Agronomic Advisory: {{ r.predicted_crop|capfirst }}
+                            </h5>
+                            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                        </div>
+                        <div class="modal-body p-4 bg-light-subtle">
+                            <div class="p-3 bg-white rounded-3 border">
+                                {% if r.ai_advisory_html %}
+                                    {{ r.ai_advisory_html|safe }}
+                                {% else %}
+                                    <div class="small text-secondary" style="white-space: pre-wrap; font-family: inherit; line-height: 1.6;">{{ r.ai_advisory }}</div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Close</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+        {% endfor %}
     {% else %}
         <div class="text-center py-5 text-muted">
             <i class="bi bi-inbox fs-1 d-block mb-2 text-secondary"></i>

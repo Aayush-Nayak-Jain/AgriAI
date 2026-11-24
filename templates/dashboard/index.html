@@ -226,7 +226,13 @@
                             <span class="badge bg-success"><i class="bi bi-stars me-1"></i> AI Plan Generation Engine</span>
                         </div>
 
-                        <div class="p-3 bg-light rounded-3 border small" style="white-space: pre-wrap; font-family: inherit; line-height: 1.6;">{{ ai_res.explanation }}</div>
+                        <div class="card p-4 border rounded-3 bg-white shadow-none">
+                            {% if ai_res.explanation_html %}
+                                {{ ai_res.explanation_html|safe }}
+                            {% else %}
+                                <div class="small text-secondary" style="white-space: pre-wrap; font-family: inherit; line-height: 1.6;">{{ ai_res.explanation }}</div>
+                            {% endif %}
+                        </div>
                     </div>
                 </div>
             </div>

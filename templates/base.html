@@ -213,7 +213,6 @@
             <a class="navbar-brand d-flex align-items-center" href="{% url 'diagnostic' %}">
                 <span class="fs-4 me-2">🌱</span>
                 <span>AgriAI</span>
-                <span class="badge bg-success-subtle text-success ms-2 fs-7 px-2 py-1">v1.0.0</span>
             </a>
             
             <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
@@ -227,11 +226,13 @@
                             <i class="bi bi-cpu me-1"></i> Diagnostic Studio
                         </a>
                     </li>
+                    {% if request.user.is_authenticated %}
                     <li class="nav-item">
                         <a class="nav-link {% if request.resolver_match.url_name == 'history' %}active{% endif %}" href="{% url 'history' %}">
                             <i class="bi bi-clock-history me-1"></i> My History
                         </a>
                     </li>
+                    {% endif %}
                     <li class="nav-item">
                         <a class="nav-link {% if request.resolver_match.url_name == 'guide' %}active{% endif %}" href="{% url 'guide' %}">
                             <i class="bi bi-book me-1"></i> Science & Docs
@@ -298,7 +299,6 @@
                 <strong>Soil Analysis & AI Crop Recommendation Platform</strong> • Precision Agriculture Intelligence
             </div>
             <div>
-                <span class="badge bg-secondary-subtle text-secondary me-2">v1.0.0</span>
                 <span>Powered by Django, Scikit-learn & AI Decision Intelligence</span>
             </div>
         </div>

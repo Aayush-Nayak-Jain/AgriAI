@@ -3,6 +3,7 @@ Django Views for Soil Health & Crop Recommendation Dashboard
 Includes User Authentication & User-Based Diagnostic Search History
 """
 
+import re
 from typing import Dict, Any
 from django.shortcuts import render, redirect
 from django.http import JsonResponse
@@ -64,6 +65,114 @@ PRESETS = {
 }
 
 
+def format_ai_advisory_html(text: str) -> str:
+    """
+    Format raw AI advisory markdown into clean, beautifully organized, semantic HTML cards.
+    Strips raw markdown symbols like '###' and '####', cleans double percent signs ('%%' -> '%'),
+    and organizes sections into visually appealing Bootstrap cards with icons.
+    """
+    if not text:
+        return ""
+
+    # 1. Clean double percent signs or escape artifacts
+    clean_text = text.replace("%%", "%")
+
+    lines = clean_text.splitlines()
+    html_parts = []
+    in_list = False
+
+    for line in lines:
+        stripped = line.strip()
+        if not stripped:
+            if in_list:
+                html_parts.append("</ul>")
+                in_list = False
+            continue
+
+        # Check blockquote / disclaimer (e.g. > *Generated via AI Plan Generation Engine*)
+        if stripped.startswith(">"):
+            content = stripped.lstrip("> *").rstrip("*").strip()
+            content = re.sub(r"\*\*(.*?)\*\*", r"<strong>\1</strong>", content)
+            html_parts.append(
+                f'<div class="alert alert-success-subtle border-0 py-2 px-3 small d-flex align-items-center mb-3">'
+                f'<i class="bi bi-stars text-success me-2 fs-6"></i>'
+                f'<span class="fw-semibold text-success-emphasis">{content}</span>'
+                f'</div>'
+            )
+            continue
+
+        # Check Main Title (e.g. ### 🌾 Agronomic Advisory Report: Rice)
+        if stripped.startswith("### "):
+            title_text = stripped[4:].strip()
+            html_parts.append(
+                f'<div class="p-3 mb-3 bg-success-subtle text-success-emphasis rounded-3 border border-success-subtle">'
+                f'<h4 class="fw-bold mb-0 d-flex align-items-center">'
+                f'<i class="bi bi-clipboard2-pulse me-2"></i>{title_text}'
+                f'</h4>'
+                f'</div>'
+            )
+            continue
+
+        # Check Section Subheaders (e.g. #### 1. Why Rice is Recommended)
+        if stripped.startswith("#### ") or stripped.startswith("## ") or re.match(r"^\d+\.\s+[A-Za-z]", stripped):
+            if in_list:
+                html_parts.append("</ul>")
+                in_list = False
+            sub_text = re.sub(r"^#+\s*", "", stripped)
+            sub_text = re.sub(r"\*\*(.*?)\*\*", r"\1", sub_text)
+
+            icon = "bi-check2-circle"
+            lower_sub = sub_text.lower()
+            if "why" in lower_sub or "recommended" in lower_sub or "suitability" in lower_sub:
+                icon = "bi-shield-check"
+            elif "soil" in lower_sub or "health" in lower_sub or "fertility" in lower_sub:
+                icon = "bi-heart-pulse"
+            elif "action" in lower_sub or "remed" in lower_sub:
+                icon = "bi-lightning-charge"
+            elif "practice" in lower_sub or "advice" in lower_sub or "tip" in lower_sub:
+                icon = "bi-lightbulb"
+
+            html_parts.append(
+                f'<div class="d-flex align-items-center mt-3 mb-2 pb-1 border-bottom">'
+                f'<i class="bi {icon} text-success me-2 fs-5"></i>'
+                f'<h6 class="fw-bold text-success mb-0">{sub_text}</h6>'
+                f'</div>'
+            )
+            continue
+
+        # Check Bullet points (- or *)
+        if stripped.startswith("- ") or stripped.startswith("* "):
+            if not in_list:
+                html_parts.append('<ul class="list-group list-group-flush mb-3 small">')
+                in_list = True
+            item_text = stripped[2:].strip()
+            item_text = re.sub(r"\*\*(.*?)\*\*", r"<strong>\1</strong>", item_text)
+            item_text = re.sub(r"\*(.*?)\*", r"<em>\1</em>", item_text)
+            html_parts.append(
+                f'<li class="list-group-item px-0 py-1 bg-transparent border-0 d-flex align-items-start">'
+                f'<i class="bi bi-arrow-right-short text-success fs-5 me-1 mt-n1"></i>'
+                f'<div>{item_text}</div>'
+                f'</li>'
+            )
+            continue
+
+        # Normal paragraph text
+        if in_list:
+            html_parts.append("</ul>")
+            in_list = False
+
+        p_text = stripped
+        p_text = re.sub(r"\*\*(.*?)\*\*", r"<strong>\1</strong>", p_text)
+        p_text = re.sub(r"\*(.*?)\*", r"<em>\1</em>", p_text)
+        p_text = re.sub(r"^#+\s*", "", p_text)
+        html_parts.append(f'<p class="mb-2 text-secondary small">{p_text}</p>')
+
+    if in_list:
+        html_parts.append("</ul>")
+
+    return "\n".join(html_parts)
+
+
 def diagnostic_view(request):
     """
     Main diagnostic and recommendation studio view.
@@ -106,6 +215,8 @@ def diagnostic_view(request):
         analysis = analyze_soil(cleaned_inputs)
         suggestions = generate_recommendations(analysis)
         ai_res = explainer.explain(prediction, analysis, suggestions)
+        ai_res["explanation"] = ai_res.get("explanation", "").replace("%%", "%")
+        ai_res["explanation_html"] = format_ai_advisory_html(ai_res["explanation"])
 
         # Step 3: Base64 Visual Diagnostics Charts
         chart_nutrients = fig_to_base64(plot_nutrient_balance(cleaned_inputs))
@@ -187,12 +298,16 @@ def history_view(request):
         if avg_result is not None:
             avg_score = f"{avg_result:.1f}"
 
+    record_list = list(user_records)
+    for r in record_list:
+        r.ai_advisory_html = format_ai_advisory_html(r.ai_advisory)
+
     context = {
         "search_query": search_query,
         "total_analyses": total_analyses,
         "top_crop": top_crop,
         "avg_score": avg_score,
-        "records": user_records,
+        "records": record_list,
         "has_records": total_analyses > 0
     }
     return render(request, "dashboard/history.html", context)
