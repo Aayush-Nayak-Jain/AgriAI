@@ -4,6 +4,8 @@ Week 4/5 - Polished Design & Visual Theme
 """
 
 from typing import Dict, Any, List
+import matplotlib
+matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 
