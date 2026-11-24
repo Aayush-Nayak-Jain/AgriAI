@@ -1,3 +1,7 @@
 timestamp,N,P,K,temperature,humidity,ph,rainfall,predicted_crop,confidence,fertility_score,fertility_grade,deficiencies,primary_recommendation
 2026-11-17 10:59:03,50.0,50.0,50.0,25.0,70.0,4.9,100.0,mango,0.26,91.2,Excellent,Acidic Soil (pH 4.9),"Apply Agricultural Lime (Calcium Carbonate, CaCO3) or Dolomite"
 2026-11-17 10:59:13,50.0,54.0,50.0,25.0,70.0,4.9,100.0,mango,0.26,90.6,Excellent,Excess Phosphorus (P); Acidic Soil (pH 4.9),"Apply Agricultural Lime (Calcium Carbonate, CaCO3) or Dolomite"
+2026-11-17 11:19:50,50.0,50.0,50.0,25.0,70.0,6.5,100.0,papaya,0.27,100.0,Excellent,None,Incorporate Decomposed Organic Compost or Vermicompost
+2026-11-17 11:33:11,80.0,40.0,40.0,24.0,82.0,6.5,220.0,rice,0.94,100.0,Excellent,None,Incorporate Decomposed Organic Compost or Vermicompost
+2026-11-24 10:47:25,80.0,40.0,40.0,24.0,82.0,6.5,220.0,rice,0.94,100.0,Excellent,None,Incorporate Decomposed Organic Compost or Vermicompost
+2026-11-24 10:47:47,80.0,40.0,40.0,24.0,82.0,6.5,220.0,rice,0.94,100.0,Excellent,None,Incorporate Decomposed Organic Compost or Vermicompost

@@ -1,0 +1,291 @@
+{% extends 'base.html' %}
+
+{% block title %}Diagnostic Studio | AgriAI{% endblock %}
+
+{% block content %}
+<!-- Hero Banner -->
+<div class="hero-banner">
+    <h1 class="hero-title">🌱 Soil Diagnostic & AI Crop Recommendation Platform</h1>
+    <p class="hero-subtitle">
+        An intelligent precision agriculture platform that validates soil chemistry, evaluates fertility health indices, 
+        predicts ideal crop varieties with 99.55% ML accuracy, and synthesizes expert agronomic advisories.
+    </p>
+    <div class="hero-tags">
+        <span class="hero-tag"><i class="bi bi-cpu me-1"></i> Random Forest ML</span>
+        <span class="hero-tag"><i class="bi bi-eyedropper me-1"></i> Agronomic Benchmarking</span>
+        <span class="hero-tag"><i class="bi bi-stars me-1"></i> Google Gemini AI</span>
+        <span class="hero-tag"><i class="bi bi-bar-chart-line me-1"></i> Visual Diagnostics</span>
+    </div>
+</div>
+
+<!-- Preset Scenario Selector -->
+<div class="card p-3 mb-4 border-0 shadow-sm bg-white rounded-3">
+    <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+        <div class="d-flex align-items-center gap-2">
+            <span class="fs-5">📂</span>
+            <strong class="text-secondary">Quick Load Scenario Presets:</strong>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            {% for key, p in presets.items %}
+                <button type="button" class="btn btn-sm {% if selected_preset == key %}btn-success{% else %}btn-outline-secondary{% endif %} preset-btn" data-preset="{{ key }}">
+                    {{ p.title }}
+                </button>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Left Column: Diagnostic Parameter Form -->
+    <div class="col-lg-5">
+        <div class="custom-card">
+            <h4 class="fw-bold mb-3 d-flex align-items-center text-dark">
+                <i class="bi bi-sliders2-vertical text-success me-2"></i> Parameter Input
+            </h4>
+            <p class="text-muted small mb-4">Provide routine soil lab values and regional climatic conditions.</p>
+
+            {% if errors %}
+                <div class="alert alert-danger py-2 small mb-3">
+                    <ul class="mb-0 ps-3">
+                        {% for err in errors %}
+                            <li>{{ err }}</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            {% endif %}
+
+            <form method="POST" action="{% url 'diagnostic' %}" id="diagnosticForm">
+                {% csrf_token %}
+
+                <!-- Soil Chemistry Section -->
+                <h6 class="fw-bold text-success border-bottom pb-2 mb-3">
+                    <i class="bi bi-flask me-1"></i> Soil Chemical Properties
+                </h6>
+                <div class="row g-3 mb-3">
+                    <div class="col-6">
+                        <label class="form-label small fw-semibold">Nitrogen (N) [kg/ha]</label>
+                        <input type="number" step="0.1" name="N" id="id_N" class="form-control" value="{{ inputs.N }}" required min="0" max="200">
+                        <div class="form-text fs-8">Standard: 50 – 100</div>
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label small fw-semibold">Phosphorus (P) [kg/ha]</label>
+                        <input type="number" step="0.1" name="P" id="id_P" class="form-control" value="{{ inputs.P }}" required min="0" max="200">
+                        <div class="form-text fs-8">Standard: 25 – 50</div>
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label small fw-semibold">Potassium (K) [kg/ha]</label>
+                        <input type="number" step="0.1" name="K" id="id_K" class="form-control" value="{{ inputs.K }}" required min="0" max="300">
+                        <div class="form-text fs-8">Standard: 40 – 80</div>
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label small fw-semibold">Soil pH (0 – 14)</label>
+                        <input type="number" step="0.1" name="ph" id="id_ph" class="form-control" value="{{ inputs.ph }}" required min="0" max="14">
+                        <div class="form-text fs-8">Neutral: 6.0 – 7.5</div>
+                    </div>
+                </div>
+
+                <!-- Climate Section -->
+                <h6 class="fw-bold text-success border-bottom pb-2 mb-3 mt-4">
+                    <i class="bi bi-cloud-sun me-1"></i> Regional Climate Factors
+                </h6>
+                <div class="row g-3 mb-4">
+                    <div class="col-4">
+                        <label class="form-label small fw-semibold">Temp [°C]</label>
+                        <input type="number" step="0.1" name="temperature" id="id_temperature" class="form-control" value="{{ inputs.temperature }}" required min="-10" max="60">
+                    </div>
+                    <div class="col-4">
+                        <label class="form-label small fw-semibold">Humidity [%]</label>
+                        <input type="number" step="0.1" name="humidity" id="id_humidity" class="form-control" value="{{ inputs.humidity }}" required min="0" max="100">
+                    </div>
+                    <div class="col-4">
+                        <label class="form-label small fw-semibold">Rainfall [mm]</label>
+                        <input type="number" step="0.1" name="rainfall" id="id_rainfall" class="form-control" value="{{ inputs.rainfall }}" required min="0" max="1000">
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-agri w-100 shadow-sm py-2 fs-6">
+                    <i class="bi bi-search me-1"></i> Run Diagnostic & Predict Crop
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Right Column: Results & Analytics -->
+    <div class="col-lg-7">
+        {% if results_ready %}
+            <!-- Hero Result Card -->
+            <div class="result-hero-card">
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+                    <div>
+                        <span class="crop-pill">Optimal Recommended Crop</span>
+                        <h1 class="display-5 fw-bold text-success mb-1">🌾 {{ recommended_crop }}</h1>
+                        <span class="text-success-emphasis fw-semibold">
+                            <i class="bi bi-shield-check me-1"></i> Model Confidence: <strong>{{ confidence_pct }}%</strong>
+                        </span>
+                    </div>
+                    <div class="text-end border-start border-success-subtle ps-4">
+                        <span class="text-secondary small fw-bold text-uppercase d-block">Soil Health Index</span>
+                        <h2 class="display-6 fw-bold text-success mb-0">
+                            {{ analysis.fertility_score }} <span class="fs-6 text-muted">/ 100</span>
+                        </h2>
+                        <span class="badge bg-success text-white px-3 py-1 mt-1 fs-7">Rating: {{ analysis.fertility_grade }}</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tabbed Results Container -->
+            <div class="custom-card p-0">
+                <ul class="nav nav-tabs nav-fill border-bottom px-3 pt-3" id="resultTabs" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active fw-bold" id="plan-tab" data-bs-toggle="tab" data-bs-target="#plan-pane" type="button" role="tab">
+                            <i class="bi bi-tools me-1"></i> Remediation Plan
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link fw-bold" id="visuals-tab" data-bs-toggle="tab" data-bs-target="#visuals-pane" type="button" role="tab">
+                            <i class="bi bi-graph-up me-1"></i> Visual Diagnostics
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link fw-bold" id="ai-tab" data-bs-toggle="tab" data-bs-target="#ai-pane" type="button" role="tab">
+                            <i class="bi bi-robot me-1"></i> AI Advisory
+                        </button>
+                    </li>
+                </ul>
+
+                <div class="tab-content p-4" id="resultTabsContent">
+                    <!-- Tab 1: Remediation Plan -->
+                    <div class="tab-pane fade show active" id="plan-pane" role="tabpanel">
+                        <h5 class="fw-bold mb-3">Nutrient Status & Detected Deficiencies</h5>
+                        
+                        <div class="mb-4">
+                            {% if analysis.has_deficiencies %}
+                                {% for d in analysis.deficiencies %}
+                                    <span class="pill-deficient"><i class="bi bi-exclamation-triangle-fill me-1"></i> {{ d }}</span>
+                                {% endfor %}
+                            {% else %}
+                                <span class="pill-optimal"><i class="bi bi-check-circle-fill me-1"></i> Balanced Fertility: All nutrients and pH are within optimal ranges.</span>
+                            {% endif %}
+                        </div>
+
+                        <h5 class="fw-bold mb-3">Prioritized Field Action Steps</h5>
+                        <div class="accordion" id="suggestionAccordion">
+                            {% for s in suggestions %}
+                                <div class="accordion-item mb-2 border rounded-2 overflow-hidden shadow-none">
+                                    <h2 class="accordion-header" id="heading{{ forloop.counter }}">
+                                        <button class="accordion-button {% if not forloop.first %}collapsed{% endif %} py-3" type="button" data-bs-toggle="collapse" data-bs-target="#collapse{{ forloop.counter }}">
+                                            <span class="badge bg-success-subtle text-success me-2">Step {{ forloop.counter }}</span>
+                                            <strong>{{ s.category }}</strong>: &nbsp; {{ s.primary_action }}
+                                        </button>
+                                    </h2>
+                                    <div id="collapse{{ forloop.counter }}" class="accordion-collapse collapse {% if forloop.first %}show{% endif %}" data-bs-parent="#suggestionAccordion">
+                                        <div class="accordion-body bg-light-subtle small">
+                                            <p class="mb-1"><strong>Field Application Rate / Dosage:</strong> {{ s.recommended_dosage }}</p>
+                                            <p class="mb-1"><strong>Organic / Sustainable Alternatives:</strong> {{ s.organic_alternatives }}</p>
+                                            <p class="mb-0 text-muted"><strong>Agronomic Rationale:</strong> {{ s.rationale }}</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <!-- Tab 2: Visual Diagnostics -->
+                    <div class="tab-pane fade" id="visuals-pane" role="tabpanel">
+                        <h5 class="fw-bold mb-3">Agronomic Diagnostic Charts</h5>
+                        
+                        <!-- Top predictions chart -->
+                        <div class="card p-2 mb-3 border text-center shadow-none">
+                            <img src="data:image/png;base64,{{ chart_predictions }}" class="img-fluid rounded" alt="Top Predictions Chart">
+                        </div>
+
+                        <!-- Nutrient balance chart -->
+                        <div class="card p-2 mb-3 border text-center shadow-none">
+                            <img src="data:image/png;base64,{{ chart_nutrients }}" class="img-fluid rounded" alt="Nutrient Balance Chart">
+                        </div>
+
+                        <!-- pH scale chart -->
+                        <div class="card p-2 border text-center shadow-none">
+                            <img src="data:image/png;base64,{{ chart_ph }}" class="img-fluid rounded" alt="pH Scale Chart">
+                        </div>
+                    </div>
+
+                    <!-- Tab 3: AI Advisory -->
+                    <div class="tab-pane fade" id="ai-pane" role="tabpanel">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h5 class="fw-bold mb-0">AI Extension Specialist Advisory</h5>
+                            {% if ai_res.mode == 'gemini' %}
+                                <span class="badge bg-success"><i class="bi bi-stars me-1"></i> Google Gemini Live</span>
+                            {% else %}
+                                <span class="badge bg-warning text-dark"><i class="bi bi-cpu me-1"></i> Offline Intelligent Engine</span>
+                            {% endif %}
+                        </div>
+
+                        <div class="p-3 bg-light rounded-3 border small" style="white-space: pre-wrap; font-family: inherit; line-height: 1.6;">{{ ai_res.explanation }}</div>
+                    </div>
+                </div>
+            </div>
+        {% else %}
+            <!-- Welcome Info Placeholder -->
+            <div class="custom-card text-center py-5">
+                <div class="display-3 mb-3 text-success">🌱</div>
+                <h3 class="fw-bold">Ready to Diagnose Your Soil</h3>
+                <p class="text-muted col-lg-9 mx-auto">
+                    Fill in your soil analysis report parameters on the left or select a quick archetypal scenario above, then click <strong>Run Diagnostic</strong> to generate a comprehensive crop prediction, soil health assessment, and AI advisory.
+                </p>
+                <div class="d-flex justify-content-center gap-3 mt-4">
+                    <div class="p-3 bg-light rounded border text-start" style="width: 200px;">
+                        <span class="fs-4">🌾</span>
+                        <div class="fw-bold small mt-1">22 Crops Supported</div>
+                        <div class="text-muted fs-8">Rice, Maize, Coffee, Cotton...</div>
+                    </div>
+                    <div class="p-3 bg-light rounded border text-start" style="width: 200px;">
+                        <span class="fs-4">🎯</span>
+                        <div class="fw-bold small mt-1">99.55% ML Accuracy</div>
+                        <div class="text-muted fs-8">Random Forest trained</div>
+                    </div>
+                    <div class="p-3 bg-light rounded border text-start" style="width: 200px;">
+                        <span class="fs-4">🤖</span>
+                        <div class="fw-bold small mt-1">Gemini AI Guidance</div>
+                        <div class="text-muted fs-8">Farmer-friendly explanations</div>
+                    </div>
+                </div>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Quick load preset values into form fields via client-side fetch
+    document.querySelectorAll('.preset-btn').forEach(button => {
+        button.addEventListener('click', function() {
+            const presetKey = this.getAttribute('data-preset');
+            fetch(`/api/preset/${presetKey}/`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.status === 'success') {
+                        const p = data.preset;
+                        document.getElementById('id_N').value = p.N;
+                        document.getElementById('id_P').value = p.P;
+                        document.getElementById('id_K').value = p.K;
+                        document.getElementById('id_ph').value = p.ph;
+                        document.getElementById('id_temperature').value = p.temperature;
+                        document.getElementById('id_humidity').value = p.humidity;
+                        document.getElementById('id_rainfall').value = p.rainfall;
+
+                        // Highlight active button
+                        document.querySelectorAll('.preset-btn').forEach(btn => {
+                            btn.classList.remove('btn-success');
+                            btn.classList.add('btn-outline-secondary');
+                        });
+                        this.classList.remove('btn-outline-secondary');
+                        this.classList.add('btn-success');
+                    }
+                })
+                .catch(err => console.error('Error fetching preset:', err));
+        });
+    });
+</script>
+{% endblock %}

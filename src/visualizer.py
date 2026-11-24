@@ -91,6 +91,22 @@ def plot_nutrient_balance(inputs: Dict[str, float]) -> plt.Figure:
     return fig
 
 
+def fig_to_base64(fig: plt.Figure) -> str:
+    """
+    Convert a Matplotlib figure into a base64-encoded PNG data string
+    for clean embedding in Django HTML templates without writing to disk.
+    """
+    import io
+    import base64
+    
+    buf = io.BytesIO()
+    fig.savefig(buf, format="png", bbox_inches="tight", dpi=130)
+    buf.seek(0)
+    encoded = base64.b64encode(buf.getvalue()).decode("utf-8")
+    plt.close(fig)
+    return encoded
+
+
 def plot_ph_scale(ph: float) -> plt.Figure:
     """
     Generate clean visual spectrum ribbon for soil pH classification.
@@ -128,6 +144,22 @@ def plot_ph_scale(ph: float) -> plt.Figure:
     return fig
 
 
+def fig_to_base64(fig: plt.Figure) -> str:
+    """
+    Convert a Matplotlib figure into a base64-encoded PNG data string
+    for clean embedding in Django HTML templates without writing to disk.
+    """
+    import io
+    import base64
+    
+    buf = io.BytesIO()
+    fig.savefig(buf, format="png", bbox_inches="tight", dpi=130)
+    buf.seek(0)
+    encoded = base64.b64encode(buf.getvalue()).decode("utf-8")
+    plt.close(fig)
+    return encoded
+
+
 def plot_top_predictions(top_recs: List[Dict[str, Any]]) -> plt.Figure:
     """
     Generate horizontal bar chart displaying top-ranked crop recommendations.
@@ -162,3 +194,19 @@ def plot_top_predictions(top_recs: List[Dict[str, Any]]) -> plt.Figure:
     fig.tight_layout()
 
     return fig
+
+
+def fig_to_base64(fig: plt.Figure) -> str:
+    """
+    Convert a Matplotlib figure into a base64-encoded PNG data string
+    for clean embedding in Django HTML templates without writing to disk.
+    """
+    import io
+    import base64
+    
+    buf = io.BytesIO()
+    fig.savefig(buf, format="png", bbox_inches="tight", dpi=130)
+    buf.seek(0)
+    encoded = base64.b64encode(buf.getvalue()).decode("utf-8")
+    plt.close(fig)
+    return encoded
